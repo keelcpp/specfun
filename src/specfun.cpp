@@ -777,14 +777,14 @@ f64 expint(f64 x) noexcept {
 // 7. Associated Legendre Functions
 // ============================================================================
 
-void legendre(i32 n, f64 x, MutArrayRef<f64> out) noexcept {
-    if (n < 0 || out.size() < as<usize>(n) + 1) return;
+Error legendre(i32 n, f64 x, MutArrayRef<f64> out) noexcept {
+    if (n < 0 || out.size() < as<usize>(n) + 1) return ErrorCode::InvalidArgument;
     if (is_nan(x) || keel::abs(x) > 1.0) {
         const f64 nan = Limits<f64>::quiet_nan();
         for (i32 m = 0; m <= n; ++m) {
             out[as<usize>(m)] = nan;
         }
-        return;
+        return Error::ok();
     }
     const f64 sx = keel::sqrt(keel::max(0.0, 1.0 - x * x));
     for (i32 m = 0; m <= n; ++m) {
@@ -811,6 +811,7 @@ void legendre(i32 n, f64 x, MutArrayRef<f64> out) noexcept {
         }
         out[as<usize>(m)] = pmmp1;
     }
+    return Error::ok();
 }
 
 // ============================================================================
@@ -890,8 +891,7 @@ EllipJ ellipj(f64 u, f64 m) noexcept {
 // ============================================================================
 
 f64 marcumq(f64 a, f64 b, i32 m) noexcept {
-    if (is_nan(a) || is_nan(b)) return Limits<f64>::quiet_nan();
-    if (m < 1) m = 1;
+    if (is_nan(a) || is_nan(b) || m < 1) return Limits<f64>::quiet_nan();
     if (a < 0.0 || b < 0.0) return Limits<f64>::quiet_nan();
     if (is_inf(a) && is_inf(b)) return Limits<f64>::quiet_nan();
     if (b == 0.0) return 1.0;

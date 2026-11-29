@@ -185,12 +185,14 @@ void test_bessel_and_airy() {
 void test_legendre_ellip_marcum_comb() {
     // Associated Legendre P_2^m(0.5): P_2^0 = -0.125, P_2^1 = -3*0.5*sqrt(0.75), P_2^2 = 3*0.75 = 2.25.
     keel::f64 p[3] = {0.0, 0.0, 0.0};
-    keel::specfun::legendre(2, 0.5, keel::MutArrayRef<keel::f64>(p, 3));
+    CHECK(!keel::specfun::legendre(-1, 0.5, keel::MutArrayRef<keel::f64>(p, 3)).is_ok());
+    CHECK(!keel::specfun::legendre(2, 0.5, keel::MutArrayRef<keel::f64>(p, 2)).is_ok());
+    CHECK(keel::specfun::legendre(2, 0.5, keel::MutArrayRef<keel::f64>(p, 3)).is_ok());
     CHECK_NEAR(p[0], -0.125, 1e-14);
     CHECK_NEAR(p[1], -1.5 * keel::sqrt(0.75), 1e-14);
     CHECK_NEAR(p[2], 2.25, 1e-14);
     // Out-of-domain |x| > 1 produces NaN.
-    keel::specfun::legendre(2, 1.5, keel::MutArrayRef<keel::f64>(p, 3));
+    CHECK(keel::specfun::legendre(2, 1.5, keel::MutArrayRef<keel::f64>(p, 3)).is_ok());
     CHECK(keel::is_nan(p[0]) && keel::is_nan(p[1]) && keel::is_nan(p[2]));
 
     // EllipKE.
@@ -374,7 +376,7 @@ keel::i32 dump_reference(keel::StringRef dir) {
         keel::f64 buf[8];
         const keel::f64 lxs[] = {-0.9, -0.3, 0.0, 0.5, 1.0};
         for (keel::f64 x : lxs) {
-            keel::specfun::legendre(5, x, keel::MutArrayRef<keel::f64>(buf, 6));
+            (void)keel::specfun::legendre(5, x, keel::MutArrayRef<keel::f64>(buf, 6));
             for (keel::i32 m = 0; m <= 5; ++m) leg_o.push_back(buf[m]);
         }
         if (!write_f64_file(dir, "legendre.bin", leg_o)) return 2;

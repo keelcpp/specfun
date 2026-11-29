@@ -3,6 +3,7 @@
 #include "keel/array.h"
 #include "keel/complex.h"
 #include "keel/core.h"
+#include "keel/error.h"
 #include "keel/memory.h"
 #include "keel/ref.h"
 
@@ -106,8 +107,8 @@ namespace keel::specfun {
 // ============================================================================
 
 /// Computes associated Legendre functions P_n^m(x) for m = 0..n (with Condon-Shortley phase)
-/// into `out` (which must have size >= n + 1). Does nothing if n < 0 or out.size() < n + 1.
-void legendre(i32 n, f64 x, MutArrayRef<f64> out) noexcept;
+/// into `out` (which must have size >= n + 1). Returns InvalidArgument if n < 0 or out is too small.
+Error legendre(i32 n, f64 x, MutArrayRef<f64> out) noexcept;
 
 // ============================================================================
 // 8. Complete Elliptic Integrals & Jacobi Elliptic Functions
