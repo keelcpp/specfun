@@ -109,10 +109,12 @@ Array<u64> primes_up_to(u64 n, Allocator* alloc) {
     return out;
 }
 
-Array<u64> factor_u64(u64 n, Allocator* alloc) {
+Result<Array<u64>> factor_u64(u64 n, Allocator* alloc) {
+    if (n == 0) {
+        return ErrorCode::InvalidArgument;
+    }
     Array<u64> out(alloc);
-    if (n <= 1) {
-        out.push_back(n);
+    if (n == 1) {
         return out;
     }
     u64 m = n;

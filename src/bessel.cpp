@@ -477,12 +477,12 @@ f64 besselk(f64 nu, f64 x) noexcept {
     return combine_scaled(rk_s, rk_shift, -x);
 }
 
-c64 besselh(f64 nu, i32 k, f64 x) noexcept {
-    if (k != 1 && k != 2) {
+c64 besselh(f64 nu, f64 x, HankelKind kind) noexcept {
+    if (kind != HankelKind::First && kind != HankelKind::Second) {
         const f64 nan = Limits<f64>::quiet_nan();
         return c64(nan, nan);
     }
-    const f64 sign = (k == 1) ? 1.0 : -1.0;
+    const f64 sign = (kind == HankelKind::First) ? 1.0 : -1.0;
     return c64(besselj(nu, x), sign * bessely(nu, x));
 }
 
@@ -490,16 +490,17 @@ c64 besselh(f64 nu, i32 k, f64 x) noexcept {
 // 6. Airy Functions
 // ============================================================================
 
-f64 airy(i32 k, f64 x) noexcept {
-    if (is_nan(x) || k < 0 || k > 3) return Limits<f64>::quiet_nan();
+f64 airy(f64 x, AiryKind kind) noexcept {
+    const u8 k = as<u8>(kind);
+    if (is_nan(x) || k > 3u) return Limits<f64>::quiet_nan();
 
     if (is_inf(x)) {
         if (x > 0.0) {
             // Ai(+inf) = Ai'(+inf) = 0; Bi(+inf) = Bi'(+inf) = +inf
-            return (k <= 1) ? 0.0 : Limits<f64>::infinity();
+            return (k <= 1u) ? 0.0 : Limits<f64>::infinity();
         }
         // Ai(-inf) = Bi(-inf) = 0; Ai'(-inf), Bi'(-inf) oscillate with unbounded amplitude
-        return (k == 0 || k == 2) ? 0.0 : Limits<f64>::quiet_nan();
+        return (k == 0u || k == 2u) ? 0.0 : Limits<f64>::quiet_nan();
     }
 
     if (x == 0.0) {
@@ -507,11 +508,11 @@ f64 airy(i32 k, f64 x) noexcept {
         constexpr f64 kAip0 = -0.25881940379280679841;
         constexpr f64 kBi0 = 0.61492662744600073516;
         constexpr f64 kBip0 = 0.44828835735382635791;
-        switch (k) {
-            case 0: return kAi0;
-            case 1: return kAip0;
-            case 2: return kBi0;
-            case 3: return kBip0;
+        switch (kind) {
+            case AiryKind::Ai: return kAi0;
+            case AiryKind::AiPrime: return kAip0;
+            case AiryKind::Bi: return kBi0;
+            case AiryKind::BiPrime: return kBip0;
             default: return Limits<f64>::quiet_nan();
         }
     }
@@ -521,25 +522,25 @@ f64 airy(i32 k, f64 x) noexcept {
     if (x > 0.0) {
         // For x > 110, zeta = (2/3)*x^(3/2) > 769: Ai, Ai' underflow to 0; Bi, Bi' overflow to +inf.
         if (x > 110.0) {
-            return (k <= 1) ? 0.0 : Limits<f64>::infinity();
+            return (k <= 1u) ? 0.0 : Limits<f64>::infinity();
         }
         const f64 zeta = (2.0 / 3.0) * x * keel::sqrt(x);
         const f64 sx3 = keel::sqrt(x / 3.0);
-        if (k == 0) return keel::kInvPi * sx3 * besselk(1.0 / 3.0, zeta);
-        if (k == 1) return -(x * kInvSqrt3) * keel::kInvPi * besselk(2.0 / 3.0, zeta);
-        if (k == 2) return sx3 * (besseli(1.0 / 3.0, zeta) + besseli(-1.0 / 3.0, zeta));
+        if (kind == AiryKind::Ai) return keel::kInvPi * sx3 * besselk(1.0 / 3.0, zeta);
+        if (kind == AiryKind::AiPrime) return -(x * kInvSqrt3) * keel::kInvPi * besselk(2.0 / 3.0, zeta);
+        if (kind == AiryKind::Bi) return sx3 * (besseli(1.0 / 3.0, zeta) + besseli(-1.0 / 3.0, zeta));
         return (x * kInvSqrt3) * (besseli(2.0 / 3.0, zeta) + besseli(-2.0 / 3.0, zeta));
     }
 
     const f64 ax = -x;
     const f64 zeta = (2.0 / 3.0) * ax * keel::sqrt(ax);
     if (is_inf(zeta)) {
-        return (k == 0 || k == 2) ? 0.0 : Limits<f64>::quiet_nan();
+        return (k == 0u || k == 2u) ? 0.0 : Limits<f64>::quiet_nan();
     }
     const f64 sax = keel::sqrt(ax);
-    if (k == 0) return (sax / 3.0) * (besselj(1.0 / 3.0, zeta) + besselj(-1.0 / 3.0, zeta));
-    if (k == 1) return (ax / 3.0) * (besselj(2.0 / 3.0, zeta) - besselj(-2.0 / 3.0, zeta));
-    if (k == 2) return (sax * kInvSqrt3) * (besselj(-1.0 / 3.0, zeta) - besselj(1.0 / 3.0, zeta));
+    if (kind == AiryKind::Ai) return (sax / 3.0) * (besselj(1.0 / 3.0, zeta) + besselj(-1.0 / 3.0, zeta));
+    if (kind == AiryKind::AiPrime) return (ax / 3.0) * (besselj(2.0 / 3.0, zeta) - besselj(-2.0 / 3.0, zeta));
+    if (kind == AiryKind::Bi) return (sax * kInvSqrt3) * (besselj(-1.0 / 3.0, zeta) - besselj(1.0 / 3.0, zeta));
     return (ax * kInvSqrt3) * (besselj(2.0 / 3.0, zeta) + besselj(-2.0 / 3.0, zeta));
 }
 

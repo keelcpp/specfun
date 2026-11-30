@@ -779,12 +779,8 @@ f64 expint(f64 x) noexcept {
 
 Error legendre(i32 n, f64 x, MutArrayRef<f64> out) noexcept {
     if (n < 0 || out.size() < as<usize>(n) + 1) return ErrorCode::InvalidArgument;
-    if (is_nan(x) || keel::abs(x) > 1.0) {
-        const f64 nan = Limits<f64>::quiet_nan();
-        for (i32 m = 0; m <= n; ++m) {
-            out[as<usize>(m)] = nan;
-        }
-        return Error::ok();
+    if (!is_finite(x) || keel::abs(x) > 1.0) {
+        return ErrorCode::InvalidArgument;
     }
     const f64 sx = keel::sqrt(keel::max(0.0, 1.0 - x * x));
     for (i32 m = 0; m <= n; ++m) {

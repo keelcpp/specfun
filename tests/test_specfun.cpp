@@ -143,41 +143,42 @@ void test_bessel_and_airy() {
     CHECK_NEAR(keel::specfun::besselj(-100.5, 2.5), 5.491299152659355e146, 1e136);
 
     // Hankel.
-    const keel::c64 h1 = keel::specfun::besselh(0.0, 1, 1.0);
-    const keel::c64 h2 = keel::specfun::besselh(0.0, 2, 1.0);
+    const keel::c64 h1 = keel::specfun::besselh(0.0, 1.0, keel::specfun::HankelKind::First);
+    const keel::c64 h2 = keel::specfun::besselh(0.0, 1.0, keel::specfun::HankelKind::Second);
     CHECK_NEAR(h1.real(), 0.7651976865579666, 1e-13);
     CHECK_NEAR(h1.imag(), 0.08825696421567696, 1e-13);
     CHECK_NEAR(h2.imag(), -h1.imag(), 1e-14);
 
     // Airy at x = 0, x = 1, x = -2, large positive x, and +/-Inf.
-    CHECK_NEAR(keel::specfun::airy(0, 0.0), 0.35502805388781724, 1e-14);
-    CHECK_NEAR(keel::specfun::airy(1, 0.0), -0.25881940379280680, 1e-14);
-    CHECK_NEAR(keel::specfun::airy(2, 0.0), 0.61492662744600074, 1e-14);
-    CHECK_NEAR(keel::specfun::airy(3, 0.0), 0.44828835735382636, 1e-14);
-    CHECK_NEAR(keel::specfun::airy(0, 1.0), 0.13529241631288141, 1e-12);
-    CHECK_NEAR(keel::specfun::airy(1, 1.0), -0.15914744129679321, 1e-12);
-    CHECK_NEAR(keel::specfun::airy(2, 1.0), 1.2074235949528713, 1e-12);
-    CHECK_NEAR(keel::specfun::airy(0, -2.0), 0.22740742820168557, 1e-12);
-    CHECK_NEAR(keel::specfun::airy(1, -2.0), 0.6182590207416910, 1e-12);
-    CHECK(keel::specfun::airy(0, 105.0) >= 0.0 && keel::specfun::airy(0, 105.0) < 1e-300);
-    CHECK(keel::specfun::airy(1, 105.0) <= 0.0 && keel::specfun::airy(1, 105.0) > -1e-300);
-    CHECK(keel::specfun::airy(0, 110.0) == 0.0);
-    CHECK(keel::specfun::airy(1, 110.0) == 0.0);
-    CHECK(keel::is_inf(keel::specfun::airy(2, 105.0)) && keel::specfun::airy(2, 105.0) > 0.0);
-    CHECK(keel::is_inf(keel::specfun::airy(3, 105.0)) && keel::specfun::airy(3, 105.0) > 0.0);
+    using keel::specfun::AiryKind;
+    CHECK_NEAR(keel::specfun::airy(0.0, AiryKind::Ai), 0.35502805388781724, 1e-14);
+    CHECK_NEAR(keel::specfun::airy(0.0, AiryKind::AiPrime), -0.25881940379280680, 1e-14);
+    CHECK_NEAR(keel::specfun::airy(0.0, AiryKind::Bi), 0.61492662744600074, 1e-14);
+    CHECK_NEAR(keel::specfun::airy(0.0, AiryKind::BiPrime), 0.44828835735382636, 1e-14);
+    CHECK_NEAR(keel::specfun::airy(1.0, AiryKind::Ai), 0.13529241631288141, 1e-12);
+    CHECK_NEAR(keel::specfun::airy(1.0, AiryKind::AiPrime), -0.15914744129679321, 1e-12);
+    CHECK_NEAR(keel::specfun::airy(1.0, AiryKind::Bi), 1.2074235949528713, 1e-12);
+    CHECK_NEAR(keel::specfun::airy(-2.0, AiryKind::Ai), 0.22740742820168557, 1e-12);
+    CHECK_NEAR(keel::specfun::airy(-2.0, AiryKind::AiPrime), 0.6182590207416910, 1e-12);
+    CHECK(keel::specfun::airy(105.0, AiryKind::Ai) >= 0.0 && keel::specfun::airy(105.0, AiryKind::Ai) < 1e-300);
+    CHECK(keel::specfun::airy(105.0, AiryKind::AiPrime) <= 0.0 && keel::specfun::airy(105.0, AiryKind::AiPrime) > -1e-300);
+    CHECK(keel::specfun::airy(110.0, AiryKind::Ai) == 0.0);
+    CHECK(keel::specfun::airy(110.0, AiryKind::AiPrime) == 0.0);
+    CHECK(keel::is_inf(keel::specfun::airy(105.0, AiryKind::Bi)) && keel::specfun::airy(105.0, AiryKind::Bi) > 0.0);
+    CHECK(keel::is_inf(keel::specfun::airy(105.0, AiryKind::BiPrime)) && keel::specfun::airy(105.0, AiryKind::BiPrime) > 0.0);
     const keel::f64 inf = keel::Limits<keel::f64>::infinity();
-    CHECK(keel::specfun::airy(0, inf) == 0.0);
-    CHECK(keel::specfun::airy(1, inf) == 0.0);
-    CHECK(keel::is_inf(keel::specfun::airy(2, inf)));
-    CHECK(keel::is_inf(keel::specfun::airy(3, inf)));
-    CHECK(keel::specfun::airy(0, -inf) == 0.0);
-    CHECK(keel::is_nan(keel::specfun::airy(1, -inf)));
-    CHECK(keel::specfun::airy(2, -inf) == 0.0);
-    CHECK(keel::is_nan(keel::specfun::airy(3, -inf)));
+    CHECK(keel::specfun::airy(inf, AiryKind::Ai) == 0.0);
+    CHECK(keel::specfun::airy(inf, AiryKind::AiPrime) == 0.0);
+    CHECK(keel::is_inf(keel::specfun::airy(inf, AiryKind::Bi)));
+    CHECK(keel::is_inf(keel::specfun::airy(inf, AiryKind::BiPrime)));
+    CHECK(keel::specfun::airy(-inf, AiryKind::Ai) == 0.0);
+    CHECK(keel::is_nan(keel::specfun::airy(-inf, AiryKind::AiPrime)));
+    CHECK(keel::specfun::airy(-inf, AiryKind::Bi) == 0.0);
+    CHECK(keel::is_nan(keel::specfun::airy(-inf, AiryKind::BiPrime)));
 
     // Wronskian Ai(x)*Bi'(x) - Ai'(x)*Bi(x) = 1/pi.
-    const keel::f64 w_pos = keel::specfun::airy(0, 2.5) * keel::specfun::airy(3, 2.5) - keel::specfun::airy(1, 2.5) * keel::specfun::airy(2, 2.5);
-    const keel::f64 w_neg = keel::specfun::airy(0, -3.5) * keel::specfun::airy(3, -3.5) - keel::specfun::airy(1, -3.5) * keel::specfun::airy(2, -3.5);
+    const keel::f64 w_pos = keel::specfun::airy(2.5, AiryKind::Ai) * keel::specfun::airy(2.5, AiryKind::BiPrime) - keel::specfun::airy(2.5, AiryKind::AiPrime) * keel::specfun::airy(2.5, AiryKind::Bi);
+    const keel::f64 w_neg = keel::specfun::airy(-3.5, AiryKind::Ai) * keel::specfun::airy(-3.5, AiryKind::BiPrime) - keel::specfun::airy(-3.5, AiryKind::AiPrime) * keel::specfun::airy(-3.5, AiryKind::Bi);
     CHECK_NEAR(w_pos, 1.0 / keel::kPi, 1e-11);
     CHECK_NEAR(w_neg, 1.0 / keel::kPi, 1e-11);
 }
@@ -191,9 +192,8 @@ void test_legendre_ellip_marcum_comb() {
     CHECK_NEAR(p[0], -0.125, 1e-14);
     CHECK_NEAR(p[1], -1.5 * keel::sqrt(0.75), 1e-14);
     CHECK_NEAR(p[2], 2.25, 1e-14);
-    // Out-of-domain |x| > 1 produces NaN.
-    CHECK(keel::specfun::legendre(2, 1.5, keel::MutArrayRef<keel::f64>(p, 3)).is_ok());
-    CHECK(keel::is_nan(p[0]) && keel::is_nan(p[1]) && keel::is_nan(p[2]));
+    // Out-of-domain |x| > 1 returns InvalidArgument.
+    CHECK(keel::specfun::legendre(2, 1.5, keel::MutArrayRef<keel::f64>(p, 3)).code == keel::ErrorCode::InvalidArgument);
 
     // EllipKE.
     const keel::specfun::EllipKE ke0 = keel::specfun::ellipke(0.0);
@@ -236,7 +236,10 @@ void test_legendre_ellip_marcum_comb() {
     auto ps = keel::specfun::primes_up_to(30);
     CHECK(ps.size() == 10 && ps[0] == 2 && ps[9] == 29);
     auto fs = keel::specfun::factor_u64(360);
-    CHECK(fs.size() == 6 && fs[0] == 2 && fs[3] == 3 && fs[5] == 5);
+    CHECK(fs.is_ok() && fs->size() == 6 && (*fs)[0] == 2 && (*fs)[3] == 3 && (*fs)[5] == 5);
+    CHECK(keel::specfun::factor_u64(0).is_err());
+    auto fs1 = keel::specfun::factor_u64(1);
+    CHECK(fs1.is_ok() && fs1->empty());
 }
 
 bool write_f64_file(keel::StringRef dir, keel::StringRef name, keel::ArrayRef<keel::f64> data) {
@@ -361,10 +364,14 @@ keel::i32 dump_reference(keel::StringRef dir) {
         if (!write_f64_file(dir, "besselk.bin", bk_o)) return 2;
 
         const keel::f64 a_xs[] = {-20.0, -5.0, -2.0, -0.5, 0.0, 0.5, 1.0, 2.5, 10.0, 50.0, 100.0};
+        const keel::specfun::AiryKind kinds[4] = {
+            keel::specfun::AiryKind::Ai, keel::specfun::AiryKind::AiPrime,
+            keel::specfun::AiryKind::Bi, keel::specfun::AiryKind::BiPrime
+        };
         keel::Array<keel::f64> airy_o;
         for (keel::f64 x : a_xs) {
-            for (keel::i32 k = 0; k < 4; ++k) {
-                airy_o.push_back(keel::specfun::airy(k, x));
+            for (keel::specfun::AiryKind k : kinds) {
+                airy_o.push_back(keel::specfun::airy(x, k));
             }
         }
         if (!write_f64_file(dir, "airy.bin", airy_o)) return 2;

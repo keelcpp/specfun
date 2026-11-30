@@ -6,6 +6,7 @@
 #include "keel/error.h"
 #include "keel/memory.h"
 #include "keel/ref.h"
+#include "keel/result.h"
 
 namespace keel::specfun {
 
@@ -89,26 +90,35 @@ namespace keel::specfun {
 /// Modified Bessel function of the second kind K_nu(x).
 [[nodiscard]] f64 besselk(f64 nu, f64 x) noexcept;
 
-/// Hankel function H_nu^(k)(x) = J_nu(x) +/- i * Y_nu(x) for k in {1, 2}.
-/// Returns NaN + i*NaN for invalid k.
-[[nodiscard]] c64 besselh(f64 nu, i32 k, f64 x) noexcept;
+enum class HankelKind : u8 {
+    First = 1,
+    Second = 2,
+};
+
+/// Hankel function H_nu^(k)(x) = J_nu(x) +/- i * Y_nu(x).
+[[nodiscard]] c64 besselh(f64 nu, f64 x, HankelKind kind = HankelKind::First) noexcept;
 
 // ============================================================================
 // 6. Airy Functions
 // ============================================================================
 
-/// Airy functions for kind k:
-///   k = 0: Ai(x),  k = 1: Ai'(x),  k = 2: Bi(x),  k = 3: Bi'(x).
-/// Returns NaN for k outside 0..3.
-[[nodiscard]] f64 airy(i32 k, f64 x) noexcept;
+enum class AiryKind : u8 {
+    Ai = 0,
+    AiPrime = 1,
+    Bi = 2,
+    BiPrime = 3,
+};
+
+/// Airy function Ai(x), Ai'(x), Bi(x), or Bi'(x).
+[[nodiscard]] f64 airy(f64 x, AiryKind kind = AiryKind::Ai) noexcept;
 
 // ============================================================================
 // 7. Associated Legendre Functions
 // ============================================================================
 
 /// Computes associated Legendre functions P_n^m(x) for m = 0..n (with Condon-Shortley phase)
-/// into `out` (which must have size >= n + 1). Returns InvalidArgument if n < 0 or out is too small.
-Error legendre(i32 n, f64 x, MutArrayRef<f64> out) noexcept;
+/// into `out` (which must have size >= n + 1). Returns InvalidArgument if n < 0, |x| > 1, !is_finite(x), or out is too small.
+[[nodiscard]] Error legendre(i32 n, f64 x, MutArrayRef<f64> out) noexcept;
 
 // ============================================================================
 // 8. Complete Elliptic Integrals & Jacobi Elliptic Functions
@@ -154,7 +164,7 @@ struct EllipJ {
 /// Sieve of Eratosthenes returning all primes <= n in ascending order.
 [[nodiscard]] Array<u64> primes_up_to(u64 n, Allocator* alloc = nullptr);
 
-/// Prime factorization of n in ascending order with multiplicity (returns {n} for n <= 1).
-[[nodiscard]] Array<u64> factor_u64(u64 n, Allocator* alloc = nullptr);
+/// Prime factorization of n in ascending order with multiplicity (`InvalidArgument` if n == 0, empty if n == 1).
+[[nodiscard]] Result<Array<u64>> factor_u64(u64 n, Allocator* alloc = nullptr);
 
 } // namespace keel::specfun
