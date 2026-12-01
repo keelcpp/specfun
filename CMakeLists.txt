@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 project(keel_specfun VERSION 1.0.0 LANGUAGES CXX)
 
 option(KEEL_SPECFUN_NO_EXCEPTIONS_RTTI "Compile keel_specfun without C++ exceptions and RTTI" OFF)
+option(KEEL_SPECFUN_WARNINGS_AS_ERRORS "Treat compiler warnings as errors in keel_specfun" ${PROJECT_IS_TOP_LEVEL})
 option(KEEL_SPECFUN_BUILD_TESTS "Build keel_specfun unit tests and header purity checks" ${PROJECT_IS_TOP_LEVEL})
 
 if(KEEL_SPECFUN_BUILD_TESTS)
@@ -22,7 +23,7 @@ if(NOT TARGET keel::keel)
     FetchContent_Declare(
         keel
         GIT_REPOSITORY https://github.com/keelcpp/keel.git
-        GIT_TAG        9e165f4b9004d8b46dd15a683b9b7d192bcc7843
+        GIT_TAG        befcdeb5e42861791535c3a22948cf14f3b50241
     )
     FetchContent_MakeAvailable(keel)
 endif()
@@ -50,7 +51,6 @@ target_include_directories(keel_specfun PUBLIC
 )
 
 if(MSVC)
-    target_compile_options(keel_specfun PRIVATE /W4 /utf-8)
     if(KEEL_SPECFUN_NO_EXCEPTIONS_RTTI)
         string(REGEX REPLACE "/EH[a-z]+" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
         string(REGEX REPLACE "/GR" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
@@ -58,23 +58,25 @@ if(MSVC)
         target_compile_definitions(keel_specfun PUBLIC _HAS_EXCEPTIONS=0)
     endif()
 else()
-    target_compile_options(keel_specfun PRIVATE -Wall -Wextra -Wpedantic)
     if(KEEL_SPECFUN_NO_EXCEPTIONS_RTTI)
         target_compile_options(keel_specfun PUBLIC -fno-exceptions -fno-rtti)
     endif()
 endif()
 
-if(COMMAND keel_enforce_guidelines)
-    keel_enforce_guidelines(keel_specfun
-        SCOPE ALL
-        BAN_RAW_INTS ALL
-        BAN_RAW_FLOATS ALL
-        HEADERS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include"
-        STANDALONE_HEADERS ${KEEL_SPECFUN_BUILD_TESTS}
-        TEST_NAME test_guidelines_headers
-        WARNINGS OFF
-    )
-endif()
+keel_enforce_guidelines(keel_specfun
+    SCOPE ALL
+    BAN_STL ON
+    BAN_RAW_INTS ALL
+    BAN_RAW_FLOATS ALL
+    BAN_ARITHMETIC_STATIC_CAST ALL
+    ALLOW_STDEXCEPT OFF
+    HEADERS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    SCAN_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    STANDALONE_HEADERS ${KEEL_SPECFUN_BUILD_TESTS}
+    TEST_NAME test_guidelines_headers
+    WARNINGS ON
+    WARNINGS_AS_ERRORS ${KEEL_SPECFUN_WARNINGS_AS_ERRORS}
+)
 
 include(CMakePackageConfigHelpers)
 install(TARGETS keel_specfun EXPORT keel_specfunTargets
@@ -109,19 +111,16 @@ if(KEEL_SPECFUN_BUILD_TESTS)
 
     add_executable(test_specfun tests/test_specfun.cpp)
     target_link_libraries(test_specfun PRIVATE keel::specfun)
-    if(MSVC)
-        target_compile_options(test_specfun PRIVATE /W4 /utf-8)
-    else()
-        target_compile_options(test_specfun PRIVATE -Wall -Wextra -Wpedantic)
-    endif()
-    if(COMMAND keel_enforce_guidelines)
-        keel_enforce_guidelines(test_specfun
-            SCOPE ALL
-            BAN_RAW_INTS ALL
-            BAN_RAW_FLOATS ALL
-            WARNINGS OFF
-        )
-    endif()
+    keel_enforce_guidelines(test_specfun
+        SCOPE ALL
+        BAN_STL ON
+        BAN_RAW_INTS ALL
+        BAN_RAW_FLOATS ALL
+        BAN_ARITHMETIC_STATIC_CAST ALL
+        ALLOW_STDEXCEPT OFF
+        WARNINGS ON
+        WARNINGS_AS_ERRORS ${KEEL_SPECFUN_WARNINGS_AS_ERRORS}
+    )
     add_test(NAME test_specfun COMMAND test_specfun)
 
     get_target_property(KEEL_CORE_INC_DIRS keel::keel INTERFACE_INCLUDE_DIRECTORIES)
