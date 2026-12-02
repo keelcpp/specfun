@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
-project(keel_specfun VERSION 1.0.0 LANGUAGES CXX)
+project(keel_specfun VERSION 1.1.0 LANGUAGES CXX)
 
+option(KEEL_SPECFUN_WITH_HIGHWAY "Enable Google Highway SIMD acceleration in keel_specfun" ON)
+option(KEEL_SPECFUN_WITH_THREADS "Enable multi-threaded parallel execution via keel::parallel_for" ON)
 option(KEEL_SPECFUN_NO_EXCEPTIONS_RTTI "Compile keel_specfun without C++ exceptions and RTTI" OFF)
 option(KEEL_SPECFUN_WARNINGS_AS_ERRORS "Treat compiler warnings as errors in keel_specfun" ${PROJECT_IS_TOP_LEVEL})
 option(KEEL_SPECFUN_BUILD_TESTS "Build keel_specfun unit tests and header purity checks" ${PROJECT_IS_TOP_LEVEL})
@@ -23,19 +25,72 @@ if(NOT TARGET keel::keel)
     FetchContent_Declare(
         keel
         GIT_REPOSITORY https://github.com/keelcpp/keel.git
-        GIT_TAG        befcdeb5e42861791535c3a22948cf14f3b50241
+        GIT_TAG        4d7151744f7963edfaf5bb50a701efac344f769e
     )
     FetchContent_MakeAvailable(keel)
 endif()
 
-add_library(keel_specfun STATIC
+if(KEEL_SPECFUN_WITH_HIGHWAY)
+    if(NOT TARGET hwy)
+        find_package(hwy QUIET CONFIG)
+        if(TARGET hwy::hwy AND NOT TARGET hwy)
+            add_library(hwy ALIAS hwy::hwy)
+        endif()
+    endif()
+    if(NOT TARGET hwy)
+        include(FetchContent)
+        if(NOT DEFINED FETCHCONTENT_SOURCE_DIR_HIGHWAY)
+            if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../fft/build/_deps/highway-src/CMakeLists.txt")
+                set(FETCHCONTENT_SOURCE_DIR_HIGHWAY "${CMAKE_CURRENT_SOURCE_DIR}/../fft/build/_deps/highway-src" CACHE PATH "Local Highway checkout")
+            elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../numkit/bundle/build/_deps/highway-src/CMakeLists.txt")
+                set(FETCHCONTENT_SOURCE_DIR_HIGHWAY "${CMAKE_CURRENT_SOURCE_DIR}/../../numkit/bundle/build/_deps/highway-src" CACHE PATH "Local Highway checkout")
+            endif()
+        endif()
+        set(HWY_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
+        set(HWY_ENABLE_EXAMPLES OFF CACHE BOOL "" FORCE)
+        set(HWY_ENABLE_INSTALL ON CACHE BOOL "" FORCE)
+        set(HWY_ENABLE_CONTRIB OFF CACHE BOOL "" FORCE)
+        set(_keel_specfun_saved_warn_deprecated "${CMAKE_WARN_DEPRECATED}")
+        set(CMAKE_WARN_DEPRECATED OFF CACHE BOOL "" FORCE)
+        FetchContent_Declare(
+            highway
+            GIT_REPOSITORY https://github.com/google/highway.git
+            GIT_TAG        1.2.0
+            GIT_SHALLOW    TRUE
+        )
+        FetchContent_MakeAvailable(highway)
+        if(DEFINED _keel_specfun_saved_warn_deprecated AND NOT "${_keel_specfun_saved_warn_deprecated}" STREQUAL "")
+            set(CMAKE_WARN_DEPRECATED "${_keel_specfun_saved_warn_deprecated}" CACHE BOOL "" FORCE)
+        endif()
+    endif()
+endif()
+
+set(KEEL_SPECFUN_SOURCES
     src/specfun.cpp
     src/bessel.cpp
     src/combinatorics.cpp
 )
+if(KEEL_SPECFUN_WITH_HIGHWAY)
+    list(APPEND KEEL_SPECFUN_SOURCES src/specfun_highway.cpp)
+else()
+    list(APPEND KEEL_SPECFUN_SOURCES src/specfun_portable.cpp)
+endif()
+
+add_library(keel_specfun STATIC ${KEEL_SPECFUN_SOURCES})
 add_library(keel::specfun ALIAS keel_specfun)
 
 target_link_libraries(keel_specfun PUBLIC keel::keel)
+if(KEEL_SPECFUN_WITH_HIGHWAY)
+    target_link_libraries(keel_specfun PRIVATE hwy)
+    target_compile_definitions(keel_specfun PRIVATE KEEL_SPECFUN_WITH_HIGHWAY=1)
+    get_target_property(_keel_specfun_hwy_inc hwy INTERFACE_INCLUDE_DIRECTORIES)
+    if(_keel_specfun_hwy_inc)
+        target_include_directories(keel_specfun SYSTEM PRIVATE ${_keel_specfun_hwy_inc})
+    endif()
+endif()
+if(KEEL_SPECFUN_WITH_THREADS)
+    target_compile_definitions(keel_specfun PRIVATE KEEL_SPECFUN_WITH_THREADS=1)
+endif()
 
 target_compile_features(keel_specfun PUBLIC cxx_std_20)
 set_target_properties(keel_specfun PROPERTIES
@@ -45,9 +100,12 @@ set_target_properties(keel_specfun PROPERTIES
     POSITION_INDEPENDENT_CODE ON
 )
 
-target_include_directories(keel_specfun PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
+target_include_directories(keel_specfun
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+    PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 
 if(MSVC)
@@ -72,6 +130,7 @@ keel_enforce_guidelines(keel_specfun
     ALLOW_STDEXCEPT OFF
     HEADERS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include"
     SCAN_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    ALLOWED_ANGLE_PREFIXES "hwy/"
     STANDALONE_HEADERS ${KEEL_SPECFUN_BUILD_TESTS}
     TEST_NAME test_guidelines_headers
     WARNINGS ON

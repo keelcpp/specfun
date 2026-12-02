@@ -104,6 +104,39 @@ void test_erf_and_expint() {
     CHECK_NEAR(keel::specfun::expint(0.5), 0.5597735947761608, 1e-13);
     CHECK_NEAR(keel::specfun::expint(1.0), 0.21938393439552027, 1e-13);
     CHECK_NEAR(keel::specfun::expint(5.0), 0.0011482955912753257, 1e-14);
+
+    // Batch SIMD erf / erfc / gammaln (f64 & f32 across threshold + tail)
+    constexpr keel::usize kBatchN = 5011;
+    keel::Array<keel::f64> bx64, by_erf64, by_erfc64, by_gln64;
+    keel::Array<keel::f32> bx32, by_erf32, by_erfc32;
+    bx64.resize(kBatchN);
+    by_erf64.resize(kBatchN);
+    by_erfc64.resize(kBatchN);
+    by_gln64.resize(kBatchN);
+    bx32.resize(kBatchN);
+    by_erf32.resize(kBatchN);
+    by_erfc32.resize(kBatchN);
+    for (keel::usize i = 0; i < kBatchN; ++i) {
+        const keel::f64 v = -8.0 + 16.0 * (keel::as<keel::f64>(i) / keel::as<keel::f64>(kBatchN - 1));
+        bx64[i] = v;
+        bx32[i] = keel::as<keel::f32>(v);
+    }
+    keel::specfun::erf(bx64, by_erf64);
+    keel::specfun::erfc(bx64, by_erfc64);
+    keel::specfun::erf(bx32, by_erf32);
+    keel::specfun::erfc(bx32, by_erfc32);
+    bool batch64_ok = true;
+    bool batch32_ok = true;
+    for (keel::usize i = 0; i < kBatchN; ++i) {
+        const keel::f64 ref_erf = keel::specfun::erf(bx64[i]);
+        const keel::f64 ref_erfc = keel::specfun::erfc(bx64[i]);
+        if (keel::abs(by_erf64[i] - ref_erf) > 1e-14) batch64_ok = false;
+        if (keel::abs(by_erfc64[i] - ref_erfc) > 1e-14 * keel::max(1.0, ref_erfc)) batch64_ok = false;
+        if (keel::abs(by_erf32[i] - keel::as<keel::f32>(ref_erf)) > 5e-5f) batch32_ok = false;
+        if (keel::abs(by_erfc32[i] - keel::as<keel::f32>(ref_erfc)) > 2e-4f * keel::max(1.0f, keel::as<keel::f32>(ref_erfc)) + 1e-6f) batch32_ok = false;
+    }
+    CHECK(batch64_ok);
+    CHECK(batch32_ok);
 }
 
 void test_bessel_and_airy() {

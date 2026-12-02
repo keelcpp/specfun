@@ -167,4 +167,28 @@ struct EllipJ {
 /// Prime factorization of n in ascending order with multiplicity (`InvalidArgument` if n == 0, empty if n == 1).
 [[nodiscard]] Result<Array<u64>> factor_u64(u64 n, Allocator* alloc = nullptr);
 
+// ============================================================================
+// 11. Batch / Vectorized Special Functions (f32 / f64, SIMD + multi-threaded)
+// ============================================================================
+
+#define KEEL_SPECFUN_DECL_BATCH_UNARY(fn)                                             \
+    void fn(const f32* in, f32* out, usize n) noexcept;                               \
+    void fn(const f64* in, f64* out, usize n) noexcept;                               \
+    inline void fn(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {                 \
+        KEEL_ASSERT(in.size() == out.size());                                         \
+        fn(in.data(), out.data(), in.size());                                         \
+    }                                                                                 \
+    inline void fn(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {                 \
+        KEEL_ASSERT(in.size() == out.size());                                         \
+        fn(in.data(), out.data(), in.size());                                         \
+    }
+
+KEEL_SPECFUN_DECL_BATCH_UNARY(erf)
+KEEL_SPECFUN_DECL_BATCH_UNARY(erfc)
+KEEL_SPECFUN_DECL_BATCH_UNARY(erfcx)
+KEEL_SPECFUN_DECL_BATCH_UNARY(gamma)
+KEEL_SPECFUN_DECL_BATCH_UNARY(gammaln)
+
+#undef KEEL_SPECFUN_DECL_BATCH_UNARY
+
 } // namespace keel::specfun
