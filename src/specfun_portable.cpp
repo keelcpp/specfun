@@ -24,24 +24,50 @@ inline void specfun_parallel(usize n, F&& fn) noexcept {
 
 } // namespace
 
-#define SPECFUN_PORTABLE_BATCH(fn)                                                    \
-    void fn(const f32* in, f32* out, usize n) noexcept {                              \
-        specfun_parallel(n, [=](usize s, usize e) {                                   \
-            for (usize i = s; i < e; ++i) out[i] = as<f32>(stem::specfun::fn(as<f64>(in[i]))); \
-        });                                                                           \
-    }                                                                                 \
-    void fn(const f64* in, f64* out, usize n) noexcept {                              \
-        specfun_parallel(n, [=](usize s, usize e) {                                   \
-            for (usize i = s; i < e; ++i) out[i] = stem::specfun::fn(in[i]);          \
-        });                                                                           \
-    }
+template <RealScalar T>
+void erf(const T* in, T* out, usize n) noexcept {
+    specfun_parallel(n, [=](usize s, usize e) {
+        for (usize i = s; i < e; ++i) out[i] = as<T>(stem::specfun::erf(as<f64>(in[i])));
+    });
+}
 
-SPECFUN_PORTABLE_BATCH(erf)
-SPECFUN_PORTABLE_BATCH(erfc)
-SPECFUN_PORTABLE_BATCH(erfcx)
-SPECFUN_PORTABLE_BATCH(gamma)
-SPECFUN_PORTABLE_BATCH(gammaln)
+template <RealScalar T>
+void erfc(const T* in, T* out, usize n) noexcept {
+    specfun_parallel(n, [=](usize s, usize e) {
+        for (usize i = s; i < e; ++i) out[i] = as<T>(stem::specfun::erfc(as<f64>(in[i])));
+    });
+}
 
-#undef SPECFUN_PORTABLE_BATCH
+template <RealScalar T>
+void erfcx(const T* in, T* out, usize n) noexcept {
+    specfun_parallel(n, [=](usize s, usize e) {
+        for (usize i = s; i < e; ++i) out[i] = as<T>(stem::specfun::erfcx(as<f64>(in[i])));
+    });
+}
+
+template <RealScalar T>
+void gamma(const T* in, T* out, usize n) noexcept {
+    specfun_parallel(n, [=](usize s, usize e) {
+        for (usize i = s; i < e; ++i) out[i] = as<T>(stem::specfun::gamma(as<f64>(in[i])));
+    });
+}
+
+template <RealScalar T>
+void gammaln(const T* in, T* out, usize n) noexcept {
+    specfun_parallel(n, [=](usize s, usize e) {
+        for (usize i = s; i < e; ++i) out[i] = as<T>(stem::specfun::gammaln(as<f64>(in[i])));
+    });
+}
+
+template void erf<f32>(const f32*, f32*, usize) noexcept;
+template void erf<f64>(const f64*, f64*, usize) noexcept;
+template void erfc<f32>(const f32*, f32*, usize) noexcept;
+template void erfc<f64>(const f64*, f64*, usize) noexcept;
+template void erfcx<f32>(const f32*, f32*, usize) noexcept;
+template void erfcx<f64>(const f64*, f64*, usize) noexcept;
+template void gamma<f32>(const f32*, f32*, usize) noexcept;
+template void gamma<f64>(const f64*, f64*, usize) noexcept;
+template void gammaln<f32>(const f32*, f32*, usize) noexcept;
+template void gammaln<f64>(const f64*, f64*, usize) noexcept;
 
 } // namespace stem::specfun

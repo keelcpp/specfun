@@ -6,6 +6,13 @@
 
 namespace {
 
+static_assert(stem::specfun::detail::ContiguousIn<keel::Array<keel::f64>&, keel::f64>);
+static_assert(stem::specfun::detail::ContiguousOut<keel::Array<keel::f64>&, keel::f64>);
+static_assert(stem::specfun::detail::ContiguousOut<keel::MutArrayRef<keel::f64>, keel::f64>);
+static_assert(!stem::specfun::detail::ContiguousOut<const keel::Array<keel::f64>&, keel::f64>);
+static_assert(!stem::specfun::detail::ContiguousOut<keel::Array<keel::f64>, keel::f64>);
+static_assert(!stem::specfun::detail::ContiguousOut<keel::ArrayRef<keel::f64>, keel::f64>);
+
 keel::i32 g_failed = 0;
 
 void check(bool cond, const char* expr, keel::i32 line) {
@@ -123,8 +130,13 @@ void test_erf_and_expint() {
     }
     stem::specfun::erf(bx64, by_erf64);
     stem::specfun::erfc(bx64, by_erfc64);
-    stem::specfun::erf(bx32, by_erf32);
-    stem::specfun::erfc(bx32, by_erfc32);
+    stem::specfun::erf<keel::f32>(bx32, by_erf32);
+    stem::specfun::erfc(bx32, keel::MutArrayRef<keel::f32>(by_erfc32).slice(0, kBatchN));
+    keel::f64 c_in[4] = {0.5, 1.0, 1.5, 2.0};
+    keel::f64 c_out[4]{};
+    stem::specfun::gammaln(c_in, c_out);
+    CHECK_NEAR(c_out[1], 0.0, 1e-14);
+    CHECK_NEAR(c_out[3], 0.0, 1e-14);
     bool batch64_ok = true;
     bool batch32_ok = true;
     for (keel::usize i = 0; i < kBatchN; ++i) {

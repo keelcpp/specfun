@@ -185,59 +185,128 @@ struct EllipJ {
 // 11. Batch / Vectorized Special Functions (f32 / f64, SIMD + multi-threaded)
 // ============================================================================
 
-void erf(const f32* in, f32* out, usize n) noexcept;
-void erf(const f64* in, f64* out, usize n) noexcept;
-inline void erf(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    erf(in.data(), out.data(), in.size());
-}
-inline void erf(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    erf(in.data(), out.data(), in.size());
+template <typename T>
+concept RealScalar = keel::IsSame<T, f32> || keel::IsSame<T, f64>;
+
+namespace detail {
+
+template <typename R>
+struct ElemOfImpl {
+    using Type = void;
+};
+
+template <typename T, usize N>
+struct ElemOfImpl<T[N]> {
+    using Type = keel::RemoveCv<T>;
+};
+
+template <typename R>
+    requires(!keel::detail::kIsStridedMdRef<R>) &&
+            requires(const R& r) {
+                r.data();
+                r.size();
+            } && keel::IsPointer<decltype(keel::detail::declval<const R&>().data())>
+struct ElemOfImpl<R> {
+    using Type = keel::RemoveCv<keel::RemovePointer<decltype(keel::detail::declval<const R&>().data())>>;
+};
+
+template <typename R>
+using ElemOf = typename ElemOfImpl<keel::RemoveCvRef<R>>::Type;
+
+template <typename ExplicitT, typename Range>
+using DeduceElem = keel::Conditional<keel::IsSame<ExplicitT, void>, ElemOf<Range>, ExplicitT>;
+
+template <typename T>
+inline constexpr bool kIsLvalueRef = false;
+
+template <typename T>
+inline constexpr bool kIsLvalueRef<T&> = true;
+
+template <typename R, typename T>
+concept ContiguousIn = RealScalar<T> && requires(const R& r) {
+    requires keel::IsSame<ElemOf<R>, T>;
+    ArrayRef<T>(r);
+};
+
+template <typename R, typename T>
+concept ContiguousOut =
+    RealScalar<T> && (kIsLvalueRef<R> || keel::IsSame<keel::RemoveCvRef<R>, MutArrayRef<T>>) &&
+    requires(R&& r) {
+        requires keel::IsSame<ElemOf<R>, T>;
+        MutArrayRef<T>(keel::forward<R>(r));
+    };
+
+template <typename T>
+struct UnarySpan {
+    const T* in;
+    T* out;
+    usize n;
+};
+
+template <typename T, typename In, typename Out>
+[[nodiscard]] constexpr UnarySpan<T> bind_unary(const In& in, Out&& out) noexcept {
+    const ArrayRef<T> s_in(in);
+    const MutArrayRef<T> s_out(keel::forward<Out>(out));
+    KEEL_ASSERT(s_in.size() == s_out.size());
+    return {s_in.data(), s_out.data(), s_in.size()};
 }
 
-void erfc(const f32* in, f32* out, usize n) noexcept;
-void erfc(const f64* in, f64* out, usize n) noexcept;
-inline void erfc(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    erfc(in.data(), out.data(), in.size());
-}
-inline void erfc(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    erfc(in.data(), out.data(), in.size());
+} // namespace detail
+
+template <RealScalar T>
+void erf(const T* in, T* out, usize n) noexcept;
+template <typename T = void, typename In, typename Out, typename S = detail::DeduceElem<T, In>>
+    requires RealScalar<S> && detail::ContiguousIn<In, S> && detail::ContiguousOut<Out, S>
+inline void erf(const In& in, Out&& out) noexcept {
+    const auto s = detail::bind_unary<S>(in, keel::forward<Out>(out));
+    erf<S>(s.in, s.out, s.n);
 }
 
-void erfcx(const f32* in, f32* out, usize n) noexcept;
-void erfcx(const f64* in, f64* out, usize n) noexcept;
-inline void erfcx(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    erfcx(in.data(), out.data(), in.size());
-}
-inline void erfcx(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    erfcx(in.data(), out.data(), in.size());
+template <RealScalar T>
+void erfc(const T* in, T* out, usize n) noexcept;
+template <typename T = void, typename In, typename Out, typename S = detail::DeduceElem<T, In>>
+    requires RealScalar<S> && detail::ContiguousIn<In, S> && detail::ContiguousOut<Out, S>
+inline void erfc(const In& in, Out&& out) noexcept {
+    const auto s = detail::bind_unary<S>(in, keel::forward<Out>(out));
+    erfc<S>(s.in, s.out, s.n);
 }
 
-void gamma(const f32* in, f32* out, usize n) noexcept;
-void gamma(const f64* in, f64* out, usize n) noexcept;
-inline void gamma(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    gamma(in.data(), out.data(), in.size());
-}
-inline void gamma(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    gamma(in.data(), out.data(), in.size());
+template <RealScalar T>
+void erfcx(const T* in, T* out, usize n) noexcept;
+template <typename T = void, typename In, typename Out, typename S = detail::DeduceElem<T, In>>
+    requires RealScalar<S> && detail::ContiguousIn<In, S> && detail::ContiguousOut<Out, S>
+inline void erfcx(const In& in, Out&& out) noexcept {
+    const auto s = detail::bind_unary<S>(in, keel::forward<Out>(out));
+    erfcx<S>(s.in, s.out, s.n);
 }
 
-void gammaln(const f32* in, f32* out, usize n) noexcept;
-void gammaln(const f64* in, f64* out, usize n) noexcept;
-inline void gammaln(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    gammaln(in.data(), out.data(), in.size());
+template <RealScalar T>
+void gamma(const T* in, T* out, usize n) noexcept;
+template <typename T = void, typename In, typename Out, typename S = detail::DeduceElem<T, In>>
+    requires RealScalar<S> && detail::ContiguousIn<In, S> && detail::ContiguousOut<Out, S>
+inline void gamma(const In& in, Out&& out) noexcept {
+    const auto s = detail::bind_unary<S>(in, keel::forward<Out>(out));
+    gamma<S>(s.in, s.out, s.n);
 }
-inline void gammaln(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
-    KEEL_ASSERT(in.size() == out.size());
-    gammaln(in.data(), out.data(), in.size());
+
+template <RealScalar T>
+void gammaln(const T* in, T* out, usize n) noexcept;
+template <typename T = void, typename In, typename Out, typename S = detail::DeduceElem<T, In>>
+    requires RealScalar<S> && detail::ContiguousIn<In, S> && detail::ContiguousOut<Out, S>
+inline void gammaln(const In& in, Out&& out) noexcept {
+    const auto s = detail::bind_unary<S>(in, keel::forward<Out>(out));
+    gammaln<S>(s.in, s.out, s.n);
 }
+
+extern template void erf<f32>(const f32*, f32*, usize) noexcept;
+extern template void erf<f64>(const f64*, f64*, usize) noexcept;
+extern template void erfc<f32>(const f32*, f32*, usize) noexcept;
+extern template void erfc<f64>(const f64*, f64*, usize) noexcept;
+extern template void erfcx<f32>(const f32*, f32*, usize) noexcept;
+extern template void erfcx<f64>(const f64*, f64*, usize) noexcept;
+extern template void gamma<f32>(const f32*, f32*, usize) noexcept;
+extern template void gamma<f64>(const f64*, f64*, usize) noexcept;
+extern template void gammaln<f32>(const f32*, f32*, usize) noexcept;
+extern template void gammaln<f64>(const f64*, f64*, usize) noexcept;
 
 } // namespace stem::specfun

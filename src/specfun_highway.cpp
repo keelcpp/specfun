@@ -406,62 +406,59 @@ HWY_EXPORT(ErfLoopF64);
 HWY_EXPORT(ErfcLoopF32);
 HWY_EXPORT(ErfcLoopF64);
 
-void erf(const f32* in, f32* out, usize n) noexcept {
+template <RealScalar T>
+void erf(const T* in, T* out, usize n) noexcept {
+    if constexpr (keel::IsSame<T, f32>) {
+        const auto kernel = HWY_DYNAMIC_POINTER(ErfLoopF32);
+        specfun_parallel(n, [=](usize s, usize e) { kernel(in + s, out + s, e - s); });
+    } else {
+        const auto kernel = HWY_DYNAMIC_POINTER(ErfLoopF64);
+        specfun_parallel(n, [=](usize s, usize e) { kernel(in + s, out + s, e - s); });
+    }
+}
+
+template <RealScalar T>
+void erfc(const T* in, T* out, usize n) noexcept {
+    if constexpr (keel::IsSame<T, f32>) {
+        const auto kernel = HWY_DYNAMIC_POINTER(ErfcLoopF32);
+        specfun_parallel(n, [=](usize s, usize e) { kernel(in + s, out + s, e - s); });
+    } else {
+        const auto kernel = HWY_DYNAMIC_POINTER(ErfcLoopF64);
+        specfun_parallel(n, [=](usize s, usize e) { kernel(in + s, out + s, e - s); });
+    }
+}
+
+template <RealScalar T>
+void erfcx(const T* in, T* out, usize n) noexcept {
     specfun_parallel(n, [=](usize s, usize e) {
-        HWY_DYNAMIC_DISPATCH(ErfLoopF32)(in + s, out + s, e - s);
+        for (usize i = s; i < e; ++i) out[i] = as<T>(stem::specfun::erfcx(as<f64>(in[i])));
     });
 }
 
-void erf(const f64* in, f64* out, usize n) noexcept {
+template <RealScalar T>
+void gamma(const T* in, T* out, usize n) noexcept {
     specfun_parallel(n, [=](usize s, usize e) {
-        HWY_DYNAMIC_DISPATCH(ErfLoopF64)(in + s, out + s, e - s);
+        for (usize i = s; i < e; ++i) out[i] = as<T>(stem::specfun::gamma(as<f64>(in[i])));
     });
 }
 
-void erfc(const f32* in, f32* out, usize n) noexcept {
+template <RealScalar T>
+void gammaln(const T* in, T* out, usize n) noexcept {
     specfun_parallel(n, [=](usize s, usize e) {
-        HWY_DYNAMIC_DISPATCH(ErfcLoopF32)(in + s, out + s, e - s);
+        for (usize i = s; i < e; ++i) out[i] = as<T>(stem::specfun::gammaln(as<f64>(in[i])));
     });
 }
 
-void erfc(const f64* in, f64* out, usize n) noexcept {
-    specfun_parallel(n, [=](usize s, usize e) {
-        HWY_DYNAMIC_DISPATCH(ErfcLoopF64)(in + s, out + s, e - s);
-    });
-}
-
-void erfcx(const f32* in, f32* out, usize n) noexcept {
-    specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = as<f32>(stem::specfun::erfcx(as<f64>(in[i])));
-    });
-}
-void erfcx(const f64* in, f64* out, usize n) noexcept {
-    specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = stem::specfun::erfcx(in[i]);
-    });
-}
-
-void gamma(const f32* in, f32* out, usize n) noexcept {
-    specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = as<f32>(stem::specfun::gamma(as<f64>(in[i])));
-    });
-}
-void gamma(const f64* in, f64* out, usize n) noexcept {
-    specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = stem::specfun::gamma(in[i]);
-    });
-}
-
-void gammaln(const f32* in, f32* out, usize n) noexcept {
-    specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = as<f32>(stem::specfun::gammaln(as<f64>(in[i])));
-    });
-}
-void gammaln(const f64* in, f64* out, usize n) noexcept {
-    specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = stem::specfun::gammaln(in[i]);
-    });
-}
+template void erf<f32>(const f32*, f32*, usize) noexcept;
+template void erf<f64>(const f64*, f64*, usize) noexcept;
+template void erfc<f32>(const f32*, f32*, usize) noexcept;
+template void erfc<f64>(const f64*, f64*, usize) noexcept;
+template void erfcx<f32>(const f32*, f32*, usize) noexcept;
+template void erfcx<f64>(const f64*, f64*, usize) noexcept;
+template void gamma<f32>(const f32*, f32*, usize) noexcept;
+template void gamma<f64>(const f64*, f64*, usize) noexcept;
+template void gammaln<f32>(const f32*, f32*, usize) noexcept;
+template void gammaln<f64>(const f64*, f64*, usize) noexcept;
 
 } // namespace stem::specfun
 
