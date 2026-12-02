@@ -8,7 +8,21 @@
 #include "keel/ref.h"
 #include "keel/result.h"
 
-namespace keel::specfun {
+namespace stem::specfun {
+
+using keel::Allocator;
+using keel::Array;
+using keel::ArrayRef;
+using keel::c64;
+using keel::Error;
+using keel::f32;
+using keel::f64;
+using keel::i32;
+using keel::MutArrayRef;
+using keel::Result;
+using keel::u8;
+using keel::u64;
+using keel::usize;
 
 // ============================================================================
 // 1. Gamma, Digamma & Incomplete Gamma Functions
@@ -171,24 +185,59 @@ struct EllipJ {
 // 11. Batch / Vectorized Special Functions (f32 / f64, SIMD + multi-threaded)
 // ============================================================================
 
-#define KEEL_SPECFUN_DECL_BATCH_UNARY(fn)                                             \
-    void fn(const f32* in, f32* out, usize n) noexcept;                               \
-    void fn(const f64* in, f64* out, usize n) noexcept;                               \
-    inline void fn(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {                 \
-        KEEL_ASSERT(in.size() == out.size());                                         \
-        fn(in.data(), out.data(), in.size());                                         \
-    }                                                                                 \
-    inline void fn(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {                 \
-        KEEL_ASSERT(in.size() == out.size());                                         \
-        fn(in.data(), out.data(), in.size());                                         \
-    }
+void erf(const f32* in, f32* out, usize n) noexcept;
+void erf(const f64* in, f64* out, usize n) noexcept;
+inline void erf(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    erf(in.data(), out.data(), in.size());
+}
+inline void erf(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    erf(in.data(), out.data(), in.size());
+}
 
-KEEL_SPECFUN_DECL_BATCH_UNARY(erf)
-KEEL_SPECFUN_DECL_BATCH_UNARY(erfc)
-KEEL_SPECFUN_DECL_BATCH_UNARY(erfcx)
-KEEL_SPECFUN_DECL_BATCH_UNARY(gamma)
-KEEL_SPECFUN_DECL_BATCH_UNARY(gammaln)
+void erfc(const f32* in, f32* out, usize n) noexcept;
+void erfc(const f64* in, f64* out, usize n) noexcept;
+inline void erfc(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    erfc(in.data(), out.data(), in.size());
+}
+inline void erfc(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    erfc(in.data(), out.data(), in.size());
+}
 
-#undef KEEL_SPECFUN_DECL_BATCH_UNARY
+void erfcx(const f32* in, f32* out, usize n) noexcept;
+void erfcx(const f64* in, f64* out, usize n) noexcept;
+inline void erfcx(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    erfcx(in.data(), out.data(), in.size());
+}
+inline void erfcx(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    erfcx(in.data(), out.data(), in.size());
+}
 
-} // namespace keel::specfun
+void gamma(const f32* in, f32* out, usize n) noexcept;
+void gamma(const f64* in, f64* out, usize n) noexcept;
+inline void gamma(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    gamma(in.data(), out.data(), in.size());
+}
+inline void gamma(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    gamma(in.data(), out.data(), in.size());
+}
+
+void gammaln(const f32* in, f32* out, usize n) noexcept;
+void gammaln(const f64* in, f64* out, usize n) noexcept;
+inline void gammaln(ArrayRef<f32> in, MutArrayRef<f32> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    gammaln(in.data(), out.data(), in.size());
+}
+inline void gammaln(ArrayRef<f64> in, MutArrayRef<f64> out) noexcept {
+    KEEL_ASSERT(in.size() == out.size());
+    gammaln(in.data(), out.data(), in.size());
+}
+
+} // namespace stem::specfun

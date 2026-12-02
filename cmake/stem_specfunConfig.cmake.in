@@ -1,0 +1,15 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(keel)
+if(@STEM_SPECFUN_WITH_HIGHWAY@)
+    find_dependency(hwy)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/stem_specfunTargets.cmake")
+
+if(TARGET stem::stem_specfun AND NOT TARGET stem::specfun)
+    add_library(stem::specfun ALIAS stem::stem_specfun)
+endif()
+
+check_required_components(stem_specfun)

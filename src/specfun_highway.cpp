@@ -1,10 +1,10 @@
-// Highway dynamic-dispatch & multi-threaded batch special functions for keel::specfun.
+// Highway dynamic-dispatch & multi-threaded batch special functions for stem::specfun.
 // SLEEF xerf_u1 double-double kernel (BSL-1.0, transcribed to Google Highway).
 
-#include "keel/specfun.h"
+#include "stem/specfun.h"
 #include "keel/math.h"
 
-#if defined(KEEL_SPECFUN_WITH_THREADS)
+#if defined(STEM_SPECFUN_WITH_THREADS)
 #include "keel/thread_pool.h"
 #endif
 
@@ -15,10 +15,17 @@
 #include <hwy/contrib/math/math-inl.h>
 
 HWY_BEFORE_NAMESPACE();
-namespace keel::specfun {
+namespace stem::specfun {
 namespace HWY_NAMESPACE {
 
 namespace hn = hwy::HWY_NAMESPACE;
+
+using keel::as;
+using keel::f32;
+using keel::f64;
+using keel::i32;
+using keel::i64;
+using keel::usize;
 
 template <class V>
 struct DD {
@@ -244,7 +251,7 @@ void ErfLoopF64(const f64* in, f64* out, usize n) {
         hn::StoreU(z, d, out + i);
     }
     for (; i < n; ++i) {
-        out[i] = keel::specfun::erf(in[i]);
+        out[i] = stem::specfun::erf(in[i]);
     }
 }
 
@@ -271,12 +278,12 @@ void ErfcLoopF64(const f64* in, f64* out, usize n) {
             hn::StoreU(res, d, out + i);
         } else {
             for (usize j = 0; j < lanes; ++j) {
-                out[i + j] = keel::specfun::erfc(in[i + j]);
+                out[i + j] = stem::specfun::erfc(in[i + j]);
             }
         }
     }
     for (; i < n; ++i) {
-        out[i] = keel::specfun::erfc(in[i]);
+        out[i] = stem::specfun::erfc(in[i]);
     }
 }
 
@@ -337,7 +344,7 @@ void ErfLoopF32(const f32* in, f32* out, usize n) {
         hn::StoreU(z, d, out + i);
     }
     for (; i < n; ++i) {
-        out[i] = as<f32>(keel::specfun::erf(as<f64>(in[i])));
+        out[i] = as<f32>(stem::specfun::erf(as<f64>(in[i])));
     }
 }
 
@@ -359,22 +366,24 @@ void ErfcLoopF32(const f32* in, f32* out, usize n) {
             hn::StoreU(res, d, out + i);
         } else {
             for (usize j = 0; j < lanes; ++j) {
-                out[i + j] = as<f32>(keel::specfun::erfc(as<f64>(in[i + j])));
+                out[i + j] = as<f32>(stem::specfun::erfc(as<f64>(in[i + j])));
             }
         }
     }
     for (; i < n; ++i) {
-        out[i] = as<f32>(keel::specfun::erfc(as<f64>(in[i])));
+        out[i] = as<f32>(stem::specfun::erfc(as<f64>(in[i])));
     }
 }
 
 } // namespace HWY_NAMESPACE
-} // namespace keel::specfun
+} // namespace stem::specfun
 HWY_AFTER_NAMESPACE();
 
 #if HWY_ONCE
 
-namespace keel::specfun {
+namespace stem::specfun {
+
+using keel::as;
 
 namespace {
 
@@ -383,7 +392,7 @@ inline constexpr usize kSpecfunThreshold = 2048;
 template <typename F>
 inline void specfun_parallel(usize n, F&& fn) noexcept {
     if (n == 0) return;
-#if defined(KEEL_SPECFUN_WITH_THREADS)
+#if defined(STEM_SPECFUN_WITH_THREADS)
     keel::parallel_for(n, kSpecfunThreshold, keel::forward<F>(fn));
 #else
     fn(as<usize>(0), n);
@@ -423,37 +432,37 @@ void erfc(const f64* in, f64* out, usize n) noexcept {
 
 void erfcx(const f32* in, f32* out, usize n) noexcept {
     specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = as<f32>(keel::specfun::erfcx(as<f64>(in[i])));
+        for (usize i = s; i < e; ++i) out[i] = as<f32>(stem::specfun::erfcx(as<f64>(in[i])));
     });
 }
 void erfcx(const f64* in, f64* out, usize n) noexcept {
     specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = keel::specfun::erfcx(in[i]);
+        for (usize i = s; i < e; ++i) out[i] = stem::specfun::erfcx(in[i]);
     });
 }
 
 void gamma(const f32* in, f32* out, usize n) noexcept {
     specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = as<f32>(keel::specfun::gamma(as<f64>(in[i])));
+        for (usize i = s; i < e; ++i) out[i] = as<f32>(stem::specfun::gamma(as<f64>(in[i])));
     });
 }
 void gamma(const f64* in, f64* out, usize n) noexcept {
     specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = keel::specfun::gamma(in[i]);
+        for (usize i = s; i < e; ++i) out[i] = stem::specfun::gamma(in[i]);
     });
 }
 
 void gammaln(const f32* in, f32* out, usize n) noexcept {
     specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = as<f32>(keel::specfun::gammaln(as<f64>(in[i])));
+        for (usize i = s; i < e; ++i) out[i] = as<f32>(stem::specfun::gammaln(as<f64>(in[i])));
     });
 }
 void gammaln(const f64* in, f64* out, usize n) noexcept {
     specfun_parallel(n, [=](usize s, usize e) {
-        for (usize i = s; i < e; ++i) out[i] = keel::specfun::gammaln(in[i]);
+        for (usize i = s; i < e; ++i) out[i] = stem::specfun::gammaln(in[i]);
     });
 }
 
-} // namespace keel::specfun
+} // namespace stem::specfun
 
 #endif // HWY_ONCE

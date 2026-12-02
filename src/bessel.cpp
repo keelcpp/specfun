@@ -1,8 +1,10 @@
-#include "keel/specfun.h"
+#include "stem/specfun.h"
 
 #include "keel/math.h"
 
-namespace keel::specfun {
+using namespace keel;
+
+namespace stem::specfun {
 
 namespace {
 
@@ -544,4 +546,4 @@ f64 airy(f64 x, AiryKind kind) noexcept {
     return (ax * kInvSqrt3) * (besselj(2.0 / 3.0, zeta) + besselj(-2.0 / 3.0, zeta));
 }
 
-} // namespace keel::specfun
+} // namespace stem::specfun

@@ -1,9 +1,11 @@
-#include "keel/specfun.h"
+#include "stem/specfun.h"
 
 #include "keel/arena.h"
 #include "keel/math.h"
 
-namespace keel::specfun {
+using namespace keel;
+
+namespace stem::specfun {
 
 namespace {
 
@@ -132,4 +134,4 @@ Result<Array<u64>> factor_u64(u64 n, Allocator* alloc) {
     return out;
 }
 
-} // namespace keel::specfun
+} // namespace stem::specfun

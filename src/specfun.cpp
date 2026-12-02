@@ -1,8 +1,10 @@
-#include "keel/specfun.h"
+#include "stem/specfun.h"
 
 #include "keel/math.h"
 
-namespace keel::specfun {
+using namespace keel;
+
+namespace stem::specfun {
 
 namespace {
 
@@ -1036,4 +1038,4 @@ f64 marcumq(f64 a, f64 b, i32 m) noexcept {
     return clamp01(1.0 - acc);
 }
 
-} // namespace keel::specfun
+} // namespace stem::specfun

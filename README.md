@@ -1,12 +1,13 @@
-# keel::specfun
+# stem::specfun
 
-Portable special mathematical functions and combinatorics built on [`keel::keel`](https://github.com/keelcpp/keel), with zero STL dependencies and identical behavior across Linux, macOS, Windows, and WebAssembly.
+Portable special mathematical functions and combinatorics built on [`keel`](https://github.com/keelcpp/keel), with Google Highway SIMD and multi-threaded batch acceleration, zero STL dependencies, and identical behavior across Linux, macOS, Windows, and WebAssembly.
 
 ## Features
 
 - **Gamma, Digamma & Incomplete Gamma**: `gamma`, `gammaln`, `psi`, `gammainc`, `gammainc_upper`, `gammaincinv`
 - **Beta & Incomplete Beta**: `beta`, `betaln`, `betainc`, `betaincinv`
 - **Error Functions**: `erf`, `erfc`, `erfcx`, `erfinv`, `erfcinv` (Cody rational Chebyshev approximations + Halley/Newton inversion)
+- **Batch SIMD & Multi-Threaded Kernels**: vectorized `f32`/`f64` batch `erf`, `erfc`, `erfcx`, `gamma`, and `gammaln` via Google Highway and `keel::parallel_for`
 - **Exponential Integral**: `expint` ($E_1(x)$)
 - **Bessel, Modified Bessel & Hankel**: `besselj`, `bessely`, `besseli`, `besselk`, `besselh` (Temme/Steed continued fractions for all real orders $\nu$ and all $x$)
 - **Airy Functions**: `airy` ($\operatorname{Ai}, \operatorname{Ai}', \operatorname{Bi}, \operatorname{Bi}'$)
@@ -22,7 +23,7 @@ Portable special mathematical functions and combinatorics built on [`keel::keel`
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ctest --test-dir build --output-on-failure
-python tests/verify_reference.py build/Release/test_specfun.exe
+python3 tests/verify_reference.py ./build/test_specfun
 ```
 
 `tests/verify_reference.py` validates every special function across small, large, negative, and deep-tail arguments against SciPy (`scipy.special`, `scipy.stats.ncx2`) and MATLAB R2025b (`marcumq`, `airy`, `expint`, `psi`, `gammaln`).

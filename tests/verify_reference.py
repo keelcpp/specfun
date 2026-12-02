@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential reference verifier for keel::specfun against SciPy and MATLAB R2025b."""
+"""Differential reference verifier for stem::specfun against SciPy and MATLAB R2025b."""
 
 import math
 import os
