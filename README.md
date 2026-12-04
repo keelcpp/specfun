@@ -2,6 +2,12 @@
 
 Portable special mathematical functions and combinatorics built on [`keel`](https://github.com/keelcpp/keel), with Google Highway SIMD and multi-threaded batch acceleration, zero STL dependencies, and identical behavior across Linux, macOS, Windows, and WebAssembly.
 
+## SAST Tools
+
+[![PVS-Studio](https://img.shields.io/badge/PVS--Studio-SAST%20Verified-01a8e5?style=for-the-badge)](https://pvs-studio.com/pvs-studio/?utm_source=website&utm_medium=github&utm_campaign=open_source)
+
+[PVS-Studio](https://pvs-studio.com/pvs-studio/?utm_source=website&utm_medium=github&utm_campaign=open_source) - static code analyzer for Enterprise (C, C++, C#, Go, and Java) and Web (JS and TS) development.
+
 ## Features
 
 - **Gamma, Digamma & Incomplete Gamma**: `gamma`, `gammaln`, `psi`, `gammainc`, `gammainc_upper`, `gammaincinv`
